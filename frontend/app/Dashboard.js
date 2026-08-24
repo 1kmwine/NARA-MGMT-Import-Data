@@ -225,13 +225,13 @@ export default function Dashboard({ rows, monthsList, COUNTRIES, MAJORS, apiBase
       (!s.country || r.countryId === s.country) &&
       (!selMonthsNum.length || selMonthsNum.includes(r.month))
     );
-    const compTotals = new Map(compItemsRaw.map(item => [item, sumField(compBaseRows.filter(r => r[compGroupField] === item), 'value')]));
+    const compTotals = new Map(compItemsRaw.map(item => [item, sumField(compBaseRows.filter(r => r[compGroupField] === item), metric)]));
     const compItemsOrdered = [...compItemsRaw].sort((a, b) => compTotals.get(b) - compTotals.get(a));
     const compData = yearsToShow.map(y => {
       const yearRows = compBaseRows.filter(r => r.year === y);
-      const yearTotal = sumField(yearRows, 'value');
+      const yearTotal = sumField(yearRows, metric);
       const segments = compItemsOrdered.map((item, i) => {
-        const val = sumField(yearRows.filter(r => r[compGroupField] === item), 'value');
+        const val = sumField(yearRows.filter(r => r[compGroupField] === item), metric);
         const pct = yearTotal ? Math.round(val / yearTotal * 100) : 0;
         return { label: s.major === 'all' ? item : shortMinorLabel(item, s.major), value: val, color: CHART_PALETTE[i % CHART_PALETTE.length], valueDisplay: pct + '%' };
       });
@@ -395,7 +395,7 @@ export default function Dashboard({ rows, monthsList, COUNTRIES, MAJORS, apiBase
 
         <TrendCard v={v} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16, alignItems: 'start' }}>
           <div className="card elev-sm" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
               <h3 style={{ margin: '0 0 4px' }}>국가별 순위</h3>
@@ -427,9 +427,9 @@ export default function Dashboard({ rows, monthsList, COUNTRIES, MAJORS, apiBase
             </div>
           </div>
 
-          <div className="card elev-sm" style={{ padding: 24 }}>
+          <div className="card elev-sm" style={{ padding: 24, alignSelf: 'center' }}>
             <h3 style={{ margin: '0 0 4px' }}>{v.compTitle}</h3>
-            <div className="text-muted" style={{ fontSize: 11, marginBottom: 14 }}>금액 기준</div>
+            <div className="text-muted" style={{ fontSize: 11, marginBottom: 14 }}>{metric === 'value' ? '금액 기준' : '중량 기준'}</div>
             <div style={{ flex: 1, minHeight: 0 }}>
               <StackedAreaChart data={v.compData} />
             </div>

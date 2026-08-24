@@ -6,7 +6,7 @@ export function StackedAreaChart({ data = [] }) {
   if (!data.length) return null;
   const segLabels = data[0].segments.map(s => s.label);
   const bandCount = segLabels.length;
-  const W = 860, H = 520, padL = 50, padR = 50, padT = 24, padB = 34;
+  const W = 552, H = 333, padL = 32, padR = 32, padT = 15, padB = 22;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const n = data.length;
   const xAt = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
@@ -52,13 +52,13 @@ export function StackedAreaChart({ data = [] }) {
           const x = xs[i] + (isFirst ? -10 : isLast ? 10 : 0);
           const anchor = isFirst ? 'end' : isLast ? 'start' : 'middle';
           return (
-            <text key={idx} x={x} y={yAt((seg.b0 + seg.b1) / 2)} textAnchor={anchor} dominantBaseline="middle" fontSize="16" fontWeight="600" fill="var(--color-text-primary)">
+            <text key={idx} x={x} y={yAt((seg.b0 + seg.b1) / 2)} textAnchor={anchor} dominantBaseline="middle" fontSize="13" fontWeight="600" fill="var(--color-text-primary)">
               {seg.valueDisplay}
             </text>
           );
         }))}
         {data.map((d, i) => (
-          <text key={'x' + i} x={xs[i]} y={H - 6} textAnchor="middle" fontSize="14" fill="var(--color-text-secondary)">{'Y' + String(d.year).slice(-2)}</text>
+          <text key={'x' + i} x={xs[i]} y={H - 6} textAnchor="middle" fontSize="13" fill="var(--color-text-secondary)">{'Y' + String(d.year).slice(-2)}</text>
         ))}
       </svg>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center', marginTop: 12 }}>
