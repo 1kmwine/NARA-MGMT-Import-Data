@@ -47,16 +47,11 @@ export function StackedAreaChart({ data = [] }) {
         {Array.from({ length: bandCount }).map((_, idx) => (
           <path key={idx} d={bandPath(idx)} fill={`url(#area-grad-${idx})`} stroke="var(--color-bg-canvas)" strokeWidth="1" />
         ))}
-        {bounds.map((row, i) => row.map((seg, idx) => {
-          const isFirst = i === 0, isLast = i === n - 1;
-          const x = xs[i] + (isFirst ? -10 : isLast ? 10 : 0);
-          const anchor = isFirst ? 'end' : isLast ? 'start' : 'middle';
-          return (
-            <text key={idx} x={x} y={yAt((seg.b0 + seg.b1) / 2)} textAnchor={anchor} dominantBaseline="middle" fontSize="13" fontWeight="600" fill="var(--color-text-primary)">
-              {seg.valueDisplay}
-            </text>
-          );
-        }))}
+        {bounds.map((row, i) => row.map((seg, idx) => (
+          <text key={idx} x={xs[i]} y={yAt((seg.b0 + seg.b1) / 2)} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="600" fill="var(--color-text-primary)">
+            {seg.valueDisplay}
+          </text>
+        )))}
         {data.map((d, i) => (
           <text key={'x' + i} x={xs[i]} y={H - 6} textAnchor="middle" fontSize="13" fill="var(--color-text-secondary)">{'Y' + String(d.year).slice(-2)}</text>
         ))}
