@@ -22,7 +22,7 @@ state: dict = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    state["df"] = C.fetch_all()
+    state["df"] = C.load_df()
     yield
     state.clear()
 

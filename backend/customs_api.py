@@ -17,6 +17,8 @@ import requests
 import pandas as pd
 from dotenv import load_dotenv
 
+import db
+
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
@@ -210,9 +212,20 @@ def fetch_all(end_year: int | None = None, force: bool = False, sleep_sec: float
     df = _dedupe(df, progress=progress)
     with open(cache, "wb") as f:
         pickle.dump(df, f)
+    db.replace_all(df)
     if progress:
-        print(f"[customs_api] done: {len(df)} rows -> {cache}")
+        print(f"[customs_api] done: {len(df)} rows -> {cache} + DB")
     return df
+
+
+def load_df(end_year: int | None = None, progress: bool = True) -> pd.DataFrame:
+    """앱 기동 시 읽기 소스. DB 우선, DB가 안 붙으면 pickle 캐시로 폴백."""
+    try:
+        return db.read_df()
+    except Exception as e:
+        if progress:
+            print(f"[customs_api] DB 조회 실패({e}), pickle 캐시로 폴백")
+        return fetch_all(end_year=end_year, progress=progress)
 
 
 def default_target_yymm() -> str:
@@ -259,6 +272,7 @@ def update_recent_month(target_yymm: str | None = None, sleep_sec: float = 0.15,
 
     with open(cache, "wb") as f:
         pickle.dump(df, f)
+    db.upsert_months(df, [target_ym])
     if progress:
-        print(f"[customs_api] {target_yymm} 갱신: {len(new_df)}행 (전체 {len(df)}행)")
+        print(f"[customs_api] {target_yymm} 갱신: {len(new_df)}행 (전체 {len(df)}행) -> pickle + DB")
     return df
