@@ -9,6 +9,7 @@ Windows 작업 스케줄러("LiquorDashboard_MonthlyUpdate")가 매월 15일 09:
 """
 import json
 import sys
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -54,6 +55,15 @@ def main() -> None:
         _log(f"{ts} OK {target_yymm} rows={len(df)}")
     except Exception as e:
         _log(f"{ts} FAIL {target_yymm} {e}")
+        return
+
+    # 실행 중인 API 서버가 새 데이터를 읽도록 알린다. 서버가 꺼져 있어도(로컬) 갱신 자체는 성공이므로 로그만 남긴다.
+    try:
+        req = urllib.request.Request("http://127.0.0.1:8000/api/refresh", method="POST")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            _log(f"{ts} REFRESH {r.read().decode()}")
+    except Exception as e:
+        _log(f"{ts} REFRESH-SKIP {e}")
 
 
 if __name__ == "__main__":

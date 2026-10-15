@@ -90,6 +90,13 @@ def reload_data():
     return {"status": "reloaded", "rows": int(len(state["df"]))}
 
 
+@app.post("/api/refresh")
+def refresh():
+    """DB를 다시 읽어 메모리 데이터를 교체한다(재시작·API 재수집 없음). 스케줄 갱신 직후 호출용."""
+    state["df"] = C.load_df()
+    return {"status": "refreshed", "rows": int(len(state["df"]))}
+
+
 @app.post("/api/reload-recent-month")
 def reload_recent_month(yymm: str | None = None):
     """전월(또는 지정 월, 예: 202606)만 다시 받아 병합한다. scheduled_update.py와 동일 로직."""
