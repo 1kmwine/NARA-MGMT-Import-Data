@@ -11,9 +11,14 @@ const SECTIONS = [
   { key: 'countryTable', label: '국가별 수입 표' },
 ];
 
-export function ExportModal({ open, onClose, onExport }) {
+export function ExportModal({ open, onClose, onExport, dbUrl, dbRange }) {
   const [selected, setSelected] = useState(() => Object.fromEntries(SECTIONS.map(s => [s.key, true])));
   const [format, setFormat] = useState('excel');
+  // 직접 고른 값만 저장 — 강제 업데이트로 데이터 범위가 늘어도 기본값(전체 기간)은 자동으로 따라간다.
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const dbStart = start || dbRange.min;
+  const dbEnd = end || dbRange.max;
 
   if (!open) return null;
 
@@ -41,6 +46,17 @@ export function ExportModal({ open, onClose, onExport }) {
         <div className="seg" style={{ width: '100%', marginBottom: 20 }}>
           <button type="button" className="seg-opt" style={{ border: 'none', flex: 1, justifyContent: 'center', background: format === 'excel' ? 'var(--color-accent-soft)' : 'transparent', color: format === 'excel' ? 'var(--color-accent-hover)' : 'var(--color-text-primary)', fontWeight: format === 'excel' ? 600 : 400 }} onClick={() => setFormat('excel')}>Excel</button>
           <button type="button" className="seg-opt" style={{ border: 'none', flex: 1, justifyContent: 'center', background: format === 'pptx' ? 'var(--color-accent-soft)' : 'transparent', color: format === 'pptx' ? 'var(--color-accent-hover)' : 'var(--color-text-primary)', fontWeight: format === 'pptx' ? 600 : 400 }} onClick={() => setFormat('pptx')}>PPT</button>
+        </div>
+
+        <div style={{ padding: '14px 0', marginBottom: 6, borderTop: '1px solid var(--color-border)' }}>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>DB 원본 내려받기</div>
+          <div className="text-muted" style={{ fontSize: 11, marginBottom: 10 }}>Excel · DB_RAW(선택 기간) + HSCODE_INDEX 시트</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="month" value={dbStart} min={dbRange.min} max={dbEnd} onChange={e => setStart(e.target.value)} style={{ fontSize: 12, padding: '4px 6px' }} />
+            <span className="text-muted" style={{ fontSize: 12 }}>~</span>
+            <input type="month" value={dbEnd} min={dbStart} max={dbRange.max} onChange={e => setEnd(e.target.value)} style={{ fontSize: 12, padding: '4px 6px' }} />
+            <Button variant="secondary" size="sm" disabled={!dbStart || !dbEnd || dbStart > dbEnd} onClick={() => window.location.assign(`${dbUrl}?start=${dbStart}&end=${dbEnd}`)}>다운로드</Button>
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

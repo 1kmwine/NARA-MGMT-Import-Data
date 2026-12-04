@@ -38,8 +38,17 @@ def build_export_df(df: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values(["YY", "MM", "HS코드", "국가"]).reset_index(drop=True)
 
 
+def build_index_df(df: pd.DataFrame) -> pd.DataFrame:
+    """주종 구분에 쓰는 HS코드 인덱스 — 실제 거래가 있는 코드만, HS코드 순."""
+    g = df.groupby("hs").agg(
+        품명=("item", lambda s: next((x for x in s.mode() if x and x != "-"), "-")),
+        대구분=("category", "first"), 중구분=("subcategory", "first")).reset_index()
+    g.insert(1, "HS단위", g["hs"].str[:6])
+    return g.rename(columns={"hs": "HSCODE"}).sort_values("HSCODE").reset_index(drop=True)
+
+
 def main():
-    missing = [c for c in ("exp_volume", "exp_value", "balance") if c not in C.fetch_all().columns]
+    missing =[c for c in ("exp_volume", "exp_value", "balance") if c not in C.fetch_all().columns]
     if missing:
         raise SystemExit(
             f"캐시에 {missing} 컬럼이 없습니다 — 새 필드 반영 후 재수집이 아직 안 된 캐시입니다. "

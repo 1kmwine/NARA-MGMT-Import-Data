@@ -260,6 +260,8 @@ export default function Dashboard({ rows, monthsList, COUNTRIES, MAJORS, apiBase
 
   const [exportOpen, setExportOpen] = useState(false);
   const countryCardRef = useRef(null);
+  const ymStr = m => m.year + '-' + String(m.month).padStart(2, '0');
+  const dbRange = { min: ymStr(monthsList[0]), max: ymStr(monthsList[monthsList.length - 1]) };
 
   // 내보내기 라이브러리(xlsx/pptxgenjs)는 크기가 있어 실제로 내보내기 누를 때만
   // 로드한다. PPT의 차트는 이미지가 아니라 파워포인트 네이티브 차트로 만들기
@@ -326,7 +328,7 @@ export default function Dashboard({ rows, monthsList, COUNTRIES, MAJORS, apiBase
         </div>
       </div>
 
-      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} onExport={handleExport} />
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} onExport={handleExport} dbUrl={apiBase + '/api/export/db.xlsx'} dbRange={dbRange} />
 
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 32px' }}>
 

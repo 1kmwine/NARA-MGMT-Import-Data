@@ -8,14 +8,16 @@
     uvicorn main:app --reload --port 8000
 """
 from contextlib import asynccontextmanager
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import customs_api as C
+import export_db as E
 
 state: dict = {}
 
@@ -81,6 +83,43 @@ def raw():
         for r in g.itertuples(index=False)
     ]
     return {"rows": rows}
+
+
+@app.get("/api/export/db.xlsx")
+def export_db_xlsx(start: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"),
+                   end: str | None = Query(None, pattern=r"^\d{4}-\d{2}$")):
+    """DB_RAW(14컬럼 원자료, start~end 기간) + HSCODE_INDEX(전체 코드) 엑셀. 같은 데이터·기간이면 만들어 둔 파일을 재사용한다."""
+    full = df()
+    lo = int(start.replace("-", "")) if start else int(full["ym"].min())
+    hi = int(end.replace("-", "")) if end else int(full["ym"].max())
+    if lo > hi:
+        raise HTTPException(400, "시작월이 종료월보다 늦습니다")
+    d = full[(full["ym"] >= lo) & (full["ym"] <= hi)]
+    if d.empty:
+        raise HTTPException(400, "해당 기간 데이터가 없습니다")
+    key = (lo, hi, len(d), float(d["value"].sum()))
+    if state.get("xlsx_key") != key:
+        buf = BytesIO()
+        with pd.ExcelWriter(buf, engine="openpyxl") as w:
+            E.build_export_df(d).to_excel(w, sheet_name="DB_RAW", index=False, startrow=1)
+            E.build_index_df(full).to_excel(w, sheet_name="HSCODE_INDEX", index=False)
+            w.sheets["DB_RAW"]["A1"] = "[단위: 중량 L (관세청 kg 원값, 1kg=1L 가정), 금액 USD]"
+            for name, widths, head in (("DB_RAW", [6, 5, 4, 9, 14, 12, 40, 14, 14, 14, 14, 14, 12, 16], 2),
+                                       ("HSCODE_INDEX", [14, 10, 44, 14, 16], 1)):
+                ws = w.sheets[name]
+                ws.freeze_panes = f"A{head + 1}"
+                ws.auto_filter.ref = f"A{head}:{ws.dimensions.split(':')[1]}"
+                for i, wd in enumerate(widths):
+                    ws.column_dimensions[chr(65 + i)].width = wd
+            for row in w.sheets["DB_RAW"].iter_rows(min_row=3, min_col=8, max_col=12):
+                for c in row:
+                    c.number_format = "#,##0"
+        state["xlsx"], state["xlsx_key"] = buf.getvalue(), key
+    return Response(
+        state["xlsx"],
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="import_data_db_{lo}_{hi}.xlsx"'},
+    )
 
 
 @app.post("/api/reload")
